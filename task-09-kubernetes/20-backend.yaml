@@ -1,3 +1,4 @@
+# AJOUT : backend de la tâche 5 (todo-app) branché sur Postgres
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -16,17 +17,15 @@ spec:
     spec:
       containers:
         - name: api
-          image: elevvo-api:1.0          # built from task-05 and loaded into minikube
+          image: todo-app:latest
           imagePullPolicy: Never
           ports:
             - containerPort: 3000
           env:
-            - name: MONGO_USER
-              valueFrom: { secretKeyRef: { name: mongo-credentials, key: MONGO_USER } }
-            - name: MONGO_PASSWORD
-              valueFrom: { secretKeyRef: { name: mongo-credentials, key: MONGO_PASSWORD } }
-            - name: MONGO_URL
-              value: mongodb://$(MONGO_USER):$(MONGO_PASSWORD)@db:27017/?authSource=admin
+            - name: DB_HOST
+              value: postgres-db
+          envFrom:
+            - secretRef: { name: pg-credentials }
           resources:
             requests: { cpu: 50m, memory: 64Mi }
             limits:   { cpu: 250m, memory: 128Mi }

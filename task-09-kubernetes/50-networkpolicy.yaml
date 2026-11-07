@@ -1,12 +1,12 @@
-# Zero trust: only backend pods may reach the database pod on 27017
+# AJOUT : zero trust, seuls les pods backend joignent Postgres sur 5432
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: db-allow-backend-only
+  name: postgres-allow-backend-only
   namespace: elevvo
 spec:
   podSelector:
-    matchLabels: { app: db }
+    matchLabels: { app: postgres-db }
   policyTypes: [Ingress]
   ingress:
     - from:
@@ -14,4 +14,4 @@ spec:
             matchLabels: { app: backend }
       ports:
         - protocol: TCP
-          port: 27017
+          port: 5432

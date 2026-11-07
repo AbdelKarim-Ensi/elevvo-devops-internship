@@ -1,47 +1,46 @@
+# AJOUT : base Postgres (le backend de la tâche 5 utilise pg, pas Mongo)
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: db
+  name: postgres-db
   namespace: elevvo
 spec:
   replicas: 1
   selector:
-    matchLabels: { app: db }
+    matchLabels: { app: postgres-db }
   template:
     metadata:
-      labels: { app: db, tier: database }
+      labels: { app: postgres-db, tier: database }
     spec:
       containers:
-        - name: mongo
-          image: mongo:7
+        - name: postgres
+          image: postgres:16-alpine
+          imagePullPolicy: IfNotPresent
           ports:
-            - containerPort: 27017
-          env:
-            - name: MONGO_INITDB_ROOT_USERNAME
-              valueFrom: { secretKeyRef: { name: mongo-credentials, key: MONGO_USER } }
-            - name: MONGO_INITDB_ROOT_PASSWORD
-              valueFrom: { secretKeyRef: { name: mongo-credentials, key: MONGO_PASSWORD } }
+            - containerPort: 5432
+          envFrom:
+            - secretRef: { name: pg-credentials }
           resources:
-            requests: { cpu: 100m, memory: 256Mi }
-            limits:   { cpu: 500m, memory: 512Mi }
+            requests: { cpu: 100m, memory: 128Mi }
+            limits:   { cpu: 500m, memory: 256Mi }
           readinessProbe:
             exec:
-              command: ["mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
-            initialDelaySeconds: 10
-            periodSeconds: 10
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 5
+            periodSeconds: 5
           livenessProbe:
             exec:
-              command: ["mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
-            initialDelaySeconds: 30
-            periodSeconds: 20
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 20
+            periodSeconds: 10
 ---
 apiVersion: v1
 kind: Service
 metadata:
-  name: db
+  name: postgres-db
   namespace: elevvo
 spec:
-  selector: { app: db }
+  selector: { app: postgres-db }
   ports:
-    - port: 27017
-      targetPort: 27017
+    - port: 5432
+      targetPort: 5432
